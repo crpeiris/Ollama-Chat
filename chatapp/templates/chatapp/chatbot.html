@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Django Ollama Chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .chat-container { max-width: 600px; margin: 30px auto; background: white; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; height: 500px; }
+        .chat-box { flex: 1; padding: 20px; overflow-y: auto; border-bottom: 1px solid #eee; }
+        .message { margin-bottom: 15px; padding: 10px 15px; border-radius: 5px; max-width: 80%; }
+        .user-msg { background-color: #007bff; color: white; align-self: flex-end; margin-left: auto; }
+        .ai-msg { background-color: #e9ecef; color: #333; align-self: flex-start; }
+        .input-area { display: flex; padding: 15px; }
+        .input-area input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; outline: none; }
+        .input-area button { padding: 10px 20px; background-color: #28a745; color: white; border: none; border-radius: 4px; margin-left: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-box" id="chatBox">
+        <div class="message ai-msg">Hello! I am your local AI. How can I assist you today?</div>
+    </div>
+    
+    <form class="input-area" id="chatForm">
+        {% csrf_token %}
+        <input type="text" id="userInput" placeholder="Ask me anything..." required autocomplete="off">
+        <button type="submit">Send</button>
+    </form>
+</div>
+
+<script>
+document.getElementById('chatForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const inputField = document.getElementById('userInput');
+    const chatBox = document.getElementById('chatBox');
+    const userMessage = inputField.value;
+    if(!userMessage) return;
+
+    // Append User Message to box
+    chatBox.innerHTML += `<div class="message user-msg">${userMessage}</div>`;
+    inputField.value = '';
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    // Get Django's CSRF token from the form
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    // Send payload asynchronously to view
+    let formData = new FormData();
+    formData.append('message', userMessage);
+
+    try {
+        let response = await fetch('', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            body: formData
+        });
+        let data = await response.json();
+        
+        if (data.response) {
+            chatBox.innerHTML += `<div class="message ai-msg">${data.response}</div>`;
+        } else {
+            chatBox.innerHTML += `<div class="message ai-msg" style="color:red;">Error: ${data.error}</div>`;
+        }
+    } catch (error) {
+        chatBox.innerHTML += `<div class="message ai-msg" style="color:red;">Error connecting to backend.</div>`;
+    }
+    
+    chatBox.scrollTop = chatBox.scrollHeight;
+});
+</script>
+</body>
+</html>
